@@ -51,3 +51,21 @@ class TestLegalPages(HttpCase):
         text = self.url_open("/privacy").text
         self.assertIn("đơn vị vận chuyển", text)
         self.assertIn("delivery", text)
+
+    def test_robots_allows_legal_pages_for_meta_crawler(self):
+        res = self.url_open("/robots.txt")
+        self.assertEqual(res.status_code, 200)
+        groups = {}
+        for block in res.text.strip().split("\n\n"):
+            lines = block.splitlines()
+            agents = [l.split(":", 1)[1].strip() for l in lines if l.startswith("User-agent:")]
+            rules = [l for l in lines if not l.startswith("User-agent:")]
+            for agent in agents:
+                groups[agent] = rules
+        for agent in ("facebookexternalhit", "*"):
+            rules = groups[agent]
+            for path in ("/privacy", "/data-deletion", "/terms", "/terms-of-service"):
+                self.assertIn(f"Allow: {path}", rules, (agent, path))
+            # Allow lines come before the catch-all Disallow (first-match parsers)
+            self.assertEqual(rules[-1], "Disallow: /", agent)
+        self.assertNotIn("Allow: /web", res.text)

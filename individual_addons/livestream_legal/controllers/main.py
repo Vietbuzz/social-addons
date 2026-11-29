@@ -2,6 +2,11 @@ from odoo import http
 from odoo.http import request
 
 from odoo.addons.account.controllers.terms import TermsController
+from odoo.addons.web.controllers.home import Home
+
+LEGAL_PATHS = ["/privacy", "/data-deletion", "/terms", "/terms-of-service"]
+# Meta validates the policy URLs with these crawlers; they honour robots.txt.
+META_CRAWLERS = ["facebookexternalhit", "meta-externalagent", "facebookcatalog"]
 
 DEFAULTS = {
     "operator_name": "Fit2hand",
@@ -54,3 +59,20 @@ class LegalTermsAlias(TermsController):
         if icp.get_bool("account.use_invoice_terms") and request.env.company.terms_type == "html":
             return super().terms_conditions(**kwargs)
         return LegalPages()._render("livestream_legal.terms_page", "Terms of Service")
+
+
+class LegalRobots(Home):
+    """Odoo's default robots.txt disallows everything, so Meta rejects the policy URLs
+    ("should represent a valid URL"). Allow the public legal pages, keep the rest closed."""
+
+    def _get_allowed_robots_routes(self):
+        return [*super()._get_allowed_robots_routes(), *LEGAL_PATHS]
+
+    @http.route()
+    def robots(self, **kwargs):
+        allowed = list(dict.fromkeys(self._get_allowed_robots_routes()))
+        rules = [f"Allow: {route}" for route in allowed] + ["Disallow: /"]
+        blocks = [[f"User-agent: {agent}" for agent in META_CRAWLERS] + rules,
+                  ["User-agent: *"] + rules]
+        body = "\n\n".join("\n".join(block) for block in blocks) + "\n"
+        return request.make_response(body, [("Content-Type", "text/plain")])
