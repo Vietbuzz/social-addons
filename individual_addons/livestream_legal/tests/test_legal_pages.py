@@ -33,3 +33,21 @@ class TestLegalPages(HttpCase):
         self.assertNotIn("<b>Shop</b>", text)
         self.assertIn("dpo@acme.vn", text)
         self.assertIn("15", text)
+
+    def test_terms_alias_serves_terms_of_service(self):
+        res = self.url_open("/terms")
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("Terms of Service", res.text)
+        self.assertIn("Điều khoản sử dụng", res.text)
+
+    def test_core_invoice_terms_still_win_when_enabled(self):
+        self.env["ir.config_parameter"].sudo().set_bool("account.use_invoice_terms", True)
+        self.env.company.terms_type = "html"
+        res = self.url_open("/terms")
+        self.assertEqual(res.status_code, 200)
+        self.assertNotIn("Terms of Service", res.text)
+
+    def test_privacy_mentions_delivery_partners(self):
+        text = self.url_open("/privacy").text
+        self.assertIn("đơn vị vận chuyển", text)
+        self.assertIn("delivery", text)

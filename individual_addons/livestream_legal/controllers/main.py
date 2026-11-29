@@ -1,6 +1,8 @@
 from odoo import http
 from odoo.http import request
 
+from odoo.addons.account.controllers.terms import TermsController
+
 DEFAULTS = {
     "operator_name": "Fit2hand",
     "service_name": "",
@@ -40,3 +42,15 @@ class LegalPages(http.Controller):
     @http.route("/terms-of-service", type="http", auth="public", methods=["GET"], sitemap=False)
     def terms(self):
         return self._render("livestream_legal.terms_page", "Terms of Service")
+
+
+class LegalTermsAlias(TermsController):
+    """/terms belongs to Odoo's invoice terms page, which 404s while invoice terms are off:
+    serve our Terms of Service there instead, unless the company publishes HTML invoice terms."""
+
+    @http.route()
+    def terms_conditions(self, **kwargs):
+        icp = request.env["ir.config_parameter"].sudo()
+        if icp.get_bool("account.use_invoice_terms") and request.env.company.terms_type == "html":
+            return super().terms_conditions(**kwargs)
+        return LegalPages()._render("livestream_legal.terms_page", "Terms of Service")

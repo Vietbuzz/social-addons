@@ -4,7 +4,7 @@
     "category": "Sales/Sales",
     "summary": "Public privacy policy, data deletion and terms pages for the Meta app",
     "description": " ",
-    "depends": ["web"],
+    "depends": ["web", "account"],
     "data": ["views/legal_templates.xml"],
     "license": "LGPL-3",
 }
