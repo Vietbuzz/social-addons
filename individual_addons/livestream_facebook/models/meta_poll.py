@@ -69,7 +69,9 @@ class LivestreamAccount(models.Model):
             with self.env.cr.savepoint():
                 method(*args)
         except Exception as e:  # noqa: BLE001 - e.g. a permission missing for one edge only
-            _logger.warning("Graph API poll of %s failed for account %s: %s", label, self.id, e)
+            # (#10)/(#200): feature not approved for this app yet -> expected every minute, keep logs quiet
+            level = logging.INFO if getattr(e, "code", None) in (10, 200) else logging.WARNING
+            _logger.log(level, "Graph API poll of %s failed for account %s: %s", label, self.id, e)
 
     @staticmethod
     def _meta_is_new(value, since):
