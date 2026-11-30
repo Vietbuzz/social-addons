@@ -9,4 +9,13 @@
         <field name="interval_number">1</field>
         <field name="interval_type">minutes</field>
     </record>
+    <record id="ir_cron_meta_poll" model="ir.cron">
+        <field name="name">Livestream: Poll Facebook/Instagram (comments, lives, messages)</field>
+        <field name="model_id" ref="livestream_sale.model_livestream_account"/>
+        <field name="state">code</field>
+        <field name="code">model._meta_cron_poll()</field>
+        <field name="user_id" ref="base.user_root"/>
+        <field name="interval_number">1</field>
+        <field name="interval_type">minutes</field>
+    </record>
 </odoo>

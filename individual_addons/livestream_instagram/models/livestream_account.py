@@ -2,6 +2,7 @@ from odoo import fields, models
 from odoo.exceptions import UserError
 
 from odoo.addons.livestream_facebook.models import graph_api
+from odoo.addons.livestream_facebook.models.meta_poll import conversation_attachments
 
 from . import ig_api
 
@@ -66,3 +67,46 @@ class LivestreamAccount(models.Model):
                 "subscribed_fields": "messages",
             })
         return super(LivestreamAccount, self - instagram).action_fb_subscribe()
+
+
+class LivestreamAccountPoll(models.Model):
+    _inherit = "livestream.account"
+
+    def _meta_poll(self, since):
+        super()._meta_poll(since)
+        if self.platform == "instagram":
+            # lives are discovered by the Instagram live cron (live_media)
+            self._meta_poll_section("post comments", self._ig_poll_media, since)
+            if self.fb_page_id:
+                self._meta_poll_section("Direct messages", self._ig_poll_conversations, since)
+
+    def _ig_poll_media(self, since):
+        res = graph_api._request("GET", f"{self.external_id}/media", self._fb_token(), params={
+            "fields": "id,media_product_type,comments.limit(50){id,text,timestamp,from{id,username}}",
+            "limit": 15,
+        })
+        Event = self.env["livestream.webhook.event"].sudo()
+        for media in res.get("data", []):
+            if (media.get("media_product_type") or "").upper() == "LIVE":
+                continue
+            rows = sorted(
+                (c for c in (media.get("comments") or {}).get("data", [])
+                 if self._meta_is_new(c.get("timestamp"), since)),
+                key=lambda c: c.get("timestamp") or "",
+            )
+            self._meta_each(rows, lambda c, media=media: Event._ig_post_comment(self, {
+                "id": c["id"], "from": c.get("from") or {}, "text": c.get("text", ""),
+                "media": {"id": media["id"], "media_product_type": media.get("media_product_type")},
+            }, c.get("timestamp")))
+
+    def _ig_poll_conversations(self, since):
+        Event = self.env["livestream.webhook.event"].sudo()
+        rows = [
+            {**row, "_sender": sender}
+            for sender, row in self._meta_conversations(self.fb_page_id, since, platform="instagram")
+        ]
+        self._meta_each(rows, lambda row: Event._ig_event(self, {
+            "sender": {"id": row["_sender"]},
+            "message": {"mid": row["id"], "text": row.get("message") or "",
+                        "attachments": conversation_attachments(row)},
+        }))

@@ -110,6 +110,15 @@ Trên màn hình điều hành:
 - Khi chọn xem một nguồn cụ thể, ô chọn nguồn hiện **(+N)** cho các nguồn khác có bình luận mới.
 - Quản lý bấm **Kết thúc** trên phiên bài viết để ngừng nhận bình luận của bài đó. Với khách đã bình luận trước đó, trợ lý vẫn nhắn riêng được trong giới hạn 7 ngày của Meta.
 
+## 3d. Kéo dữ liệu định kỳ (không cần webhook)
+
+Khi Meta App chưa được duyệt/phát hành, Meta không gửi webhook thật. Cron **Livestream: Poll Facebook/Instagram** (1 phút/lần) gọi Graph API cho mỗi tài khoản có token chưa hỏng:
+
+- Facebook: live đang phát (và đánh dấu kết thúc live đã tắt), bình luận mới của 15 bài gần nhất, tin nhắn Messenger mới.
+- Instagram: bình luận mới của 15 bài gần nhất (live do cron Instagram riêng), tin nhắn Direct mới (qua Page liên kết).
+
+Lần đầu lấy 24 giờ trở lại; các lần sau lấy từ lần kéo trước (`Last Graph API poll` trên tài khoản). Dữ liệu đi qua cùng xử lý với webhook nên bật webhook sau này không bị trùng; khi webhook đã chạy ổn có thể tắt cron này. Giới hạn: bình luận chậm tối đa ~1 phút; bài cũ hơn 15 bài gần nhất không được theo dõi.
+
 ## 4. Chạy local: cần tunnel để nhận webhook
 
 Meta và SePay không gọi được vào `localhost`. Có hai cách:
