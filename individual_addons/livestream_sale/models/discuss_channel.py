@@ -62,7 +62,7 @@ class DiscussChannel(models.Model):
         if not message:
             return ""
         text = " ".join(html2plaintext(message.body or "").split())
-        if message.author_id != self.livestream_customer_id.partner_id:
+        if not message.livestream_external_id:  # only customer messages carry the platform's message id
             text = self.env._("You: %s", text)
         return text[:self.PREVIEW_LENGTH]
 

@@ -20,6 +20,32 @@
         flex: 0 0 36px;
         object-fit: cover;
     }
+    .o_ls_left_tabs .btn {
+        border-bottom: 2px solid transparent;
+        &.o_ls_tab_active {
+            border-bottom-color: $o-action;
+            font-weight: bold;
+        }
+    }
+    .o_ls_conv {
+        cursor: pointer;
+        &:hover {
+            background-color: rgba($o-action, 0.04);
+        }
+        &.o_ls_conv_unread {
+            background-color: rgba($danger, 0.05);
+            .o_ls_conv_name,
+            .o_ls_conv_preview {
+                font-weight: bold;
+            }
+        }
+    }
+    .o_ls_unread_dot {
+        width: 9px;
+        height: 9px;
+        flex: 0 0 9px;
+    }
+    .o_ls_conv.o_ls_active,
     .o_ls_comment.o_ls_active {
         background-color: rgba($o-action, 0.08);
         border-left: 3px solid $o-action;

@@ -25,6 +25,14 @@ export class ConversationPanel extends Component {
         return this.state.panel?.comment;
     }
 
+    get headerPlatform() {
+        const panel = this.state.panel;
+        if (panel?.comment) {
+            return panel.comment.platform;
+        }
+        return this.state.conversations.find((c) => c.channel_id === panel?.channel?.id)?.platform;
+    }
+
     get windowLabel() {
         const channel = this.state.panel?.channel;
         if (!channel) {

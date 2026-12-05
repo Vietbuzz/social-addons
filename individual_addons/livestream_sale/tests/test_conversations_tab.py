@@ -79,6 +79,13 @@ class TestConversationState(LivestreamCommon):
         self.assertEqual(len(sent), 1)
         self.assertFalse(sent[0][0]["unread"])
 
+    def test_preview_customer_message_after_partner_change(self):
+        ch = self._channel()
+        self.customer._receive_message("em lấy 2 cái", "mid.8")
+        # creating the order matches an existing contact by phone: the customer's partner changes
+        self.customer.partner_id = self.env["res.partner"].create({"name": "Khach cu", "phone": "0900000000"})
+        self.assertEqual(ch._livestream_conversation_format()["preview"], "em lấy 2 cái")
+
     def test_preview_truncated_to_80(self):
         ch = self._channel()
         self.customer._receive_message("x" * 120, "mid.6")

@@ -1,7 +1,9 @@
 import { proxy } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
+import { deserializeDateTime } from "@web/core/l10n/dates";
 
 const vnd = new Intl.NumberFormat("vi-VN");
+const EXPIRING_HOURS = 6; // "window ends soon" filter of the conversations tab
 
 const PLATFORMS = {
     facebook: { label: "FB", cls: "o_ls_pf_facebook", title: "Facebook" },
@@ -42,6 +44,10 @@ export class ConsoleModel {
             form: { lines: [], phone: "", name: "", street: "", deposit: 0 },
             highlight: {},
             unseen: {}, // session id -> new comments while viewing another source
+            leftTab: "comments", // "comments" | "conversations"
+            conversations: [],
+            convFilter: "all", // "all" | "unread" | "no_order" | "expiring"
+            activeCustomerId: false,
             productResults: [],
             busy: false,
             mobileTab: "comments",
@@ -65,9 +71,11 @@ export class ConsoleModel {
             defaultDeposit: data.default_deposit,
             tokenAlerts: data.token_alerts || [],
             comments: data.comments,
+            conversations: data.conversations || [],
             bankTransactions: data.bank_transactions,
             tagFilter: false,
             activeCommentId: false,
+            activeCustomerId: false,
             panel: null,
             thread: null,
             productResults: [],
@@ -128,6 +136,35 @@ export class ConsoleModel {
         });
     }
 
+    get filteredConversations() {
+        const { conversations, convFilter, search } = this.state;
+        const q = search.trim().toLowerCase();
+        const soon = Date.now() + EXPIRING_HOURS * 3600 * 1000;
+        return conversations.filter((c) => {
+            if (convFilter === "unread" && !c.unread) {
+                return false;
+            }
+            if (convFilter === "no_order" && c.has_order) {
+                return false;
+            }
+            if (
+                convFilter === "expiring" &&
+                !(c.window_state === "open" && deserializeDateTime(c.window_expires_at).toMillis() <= soon)
+            ) {
+                return false;
+            }
+            return !q || c.customer_name.toLowerCase().includes(q) || (c.preview || "").toLowerCase().includes(q);
+        });
+    }
+
+    get unreadCount() {
+        return this.state.conversations.filter((c) => c.unread).length;
+    }
+
+    get activeChannelId() {
+        return this.state.panel?.channel?.id || false;
+    }
+
     tagCount(code) {
         return this.state.comments.filter((c) => c.tag_code === code).length;
     }
@@ -161,6 +198,38 @@ export class ConsoleModel {
             } else {
                 s.comments.unshift(item);
                 this._flash(`c${item.id}`);
+            }
+        }
+    }
+
+    async onConversationNotification(payload) {
+        const s = this.state;
+        if (!s.session || (!this.isAll && !this._watchesAccount(payload.account_id))) {
+            return;
+        }
+        for (const item of payload.items) {
+            const idx = s.conversations.findIndex((c) => c.channel_id === item.channel_id);
+            const isNewMessage = idx < 0 || s.conversations[idx].last_message_at !== item.last_message_at;
+            if (idx >= 0) {
+                s.conversations.splice(idx, 1);
+            }
+            s.conversations.unshift(item);
+            s.conversations.sort((a, b) => (b.last_message_at || "").localeCompare(a.last_message_at || ""));
+            for (const c of s.comments) {
+                if (c.customer_id === item.customer_id) {
+                    c.customer_unread = item.unread;
+                }
+            }
+            if (item.channel_id === this.activeChannelId) {
+                Object.assign(s.panel.channel, {
+                    window_state: item.window_state,
+                    window_expires_at: item.window_expires_at,
+                });
+                if (item.unread) {
+                    this.orm.call("livestream.console", "mark_seen", [item.channel_id]); // already on screen
+                }
+            } else if (isNewMessage && item.unread) {
+                this._flash(`v${item.channel_id}`);
             }
         }
     }
@@ -218,15 +287,36 @@ export class ConsoleModel {
                 this.state.comments[idx] = res.comment;
             }
             await this._loadPanel(commentId);
-            const channel = await this.store["discuss.channel"].getOrFetch(res.channel_id);
-            this.state.thread = channel?.thread || null;
-            this.state.mobileTab = "chat";
+            await this._openThread(res.channel_id);
         });
     }
 
+    async openConversation(customerId) {
+        await this._run(async () => {
+            const res = await this.orm.call("livestream.customer", "action_open_conversation", [[customerId]]);
+            const idx = this.state.conversations.findIndex((c) => c.channel_id === res.channel_id);
+            if (idx >= 0) {
+                this.state.conversations[idx] = res.conversation;
+            }
+            this._applyPanel(await this.orm.call("livestream.console", "conversation_panel", [customerId]));
+            await this._openThread(res.channel_id);
+        });
+    }
+
+    async _openThread(channelId) {
+        const channel = await this.store["discuss.channel"].getOrFetch(channelId);
+        this.state.thread = channel?.thread || null;
+        this.state.mobileTab = "chat";
+    }
+
     async _loadPanel(commentId) {
-        const panel = await this.orm.call("livestream.console", "order_panel", [commentId]);
+        this._applyPanel(await this.orm.call("livestream.console", "order_panel", [commentId]));
+    }
+
+    _applyPanel(panel) {
         this.state.panel = panel;
+        this.state.activeCommentId = panel.comment?.id || false;
+        this.state.activeCustomerId = panel.customer_id;
         this.state.productResults = [];
         this._productQuery = "";
         const lines = panel.lines.length
@@ -245,6 +335,10 @@ export class ConsoleModel {
     async refreshPanel() {
         if (this.state.activeCommentId) {
             await this._loadPanel(this.state.activeCommentId);
+        } else if (this.state.activeCustomerId) {
+            this._applyPanel(
+                await this.orm.call("livestream.console", "conversation_panel", [this.state.activeCustomerId])
+            );
         }
     }
 
@@ -286,7 +380,7 @@ export class ConsoleModel {
             this.state.productResults = [];
             return;
         }
-        const companyId = this.state.panel?.comment?.company_id || false;
+        const companyId = this.state.panel?.company_id || false;
         const results = await this.orm.call("livestream.console", "search_products", [q], {
             company_id: companyId,
         });
@@ -304,14 +398,17 @@ export class ConsoleModel {
     }
 
     async createOrder() {
-        const { form, activeCommentId } = this.state;
+        const { form, activeCommentId, activeCustomerId } = this.state;
         if (!form.phone.trim()) {
             this.notification.add(_t("Enter the customer's phone number."), { type: "warning" });
             return;
         }
         await this._run(async () => {
-            await this.orm.call("livestream.comment", "action_create_order", [
-                [activeCommentId],
+            const [model, id] = activeCommentId
+                ? ["livestream.comment", activeCommentId]
+                : ["livestream.customer", activeCustomerId];
+            await this.orm.call(model, "action_create_order", [
+                [id],
                 form.lines.map((l) => ({
                     product_id: l.product_id,
                     quantity: Number(l.quantity) || 1,
@@ -322,7 +419,11 @@ export class ConsoleModel {
                 form.street,
                 Number(form.deposit) || 0,
             ]);
-            await this._loadPanel(activeCommentId);
+            await this.refreshPanel();
+            const conv = this.state.conversations.find((c) => c.channel_id === this.activeChannelId);
+            if (conv) {
+                conv.has_order = true;
+            }
             this.notification.add(_t("Order %s created.", this.state.panel.order.name), { type: "success" });
         });
     }

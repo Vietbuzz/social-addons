@@ -19,16 +19,16 @@
                         </optgroup>
                     </select>
                     <t t-if="this.model.isAll">
-                        <span class="badge text-bg-dark"><i class="fa fa-inbox me-1"/>All sources</span>
+                        <span class="badge text-bg-dark"><i class="oi me-1" data-icon="inbox"/>All sources</span>
                     </t>
                     <t t-else="">
                         <span class="badge o_ls_pf" t-att-class="this.platformInfo(this.state.session.platform).cls"
                               t-out="this.platformInfo(this.state.session.platform).title"/>
                         <span t-if="this.state.session.source_type === 'post'" class="badge o_ls_src_post">POST</span>
-                        <span t-if="this.state.session.state === 'live'" class="badge text-bg-danger"><i class="fa fa-circle me-1"/><t t-out="this.state.session.source_type === 'post' ? 'OPEN' : 'LIVE'"/></span>
+                        <span t-if="this.state.session.state === 'live'" class="badge text-bg-danger"><i class="oi me-1" data-icon="circle"/><t t-out="this.state.session.source_type === 'post' ? 'OPEN' : 'LIVE'"/></span>
                         <span t-else="" class="badge text-bg-secondary" t-out="this.state.session.state"/>
-                        <a t-if="this.state.session.permalink_url" t-att-href="this.state.session.permalink_url" target="_blank" class="btn btn-sm btn-link"><i class="fa fa-external-link me-1"/>Open post</a>
-                        <button class="btn btn-sm btn-link" t-on-click="() => this.openSession()" title="Session settings"><i class="fa fa-cog"/></button>
+                        <a t-if="this.state.session.permalink_url" t-att-href="this.state.session.permalink_url" target="_blank" class="btn btn-sm btn-link"><i class="oi me-1" data-icon="open_in_new"/>Open post</a>
+                        <button class="btn btn-sm btn-link" t-on-click="() => this.openSession()" title="Session settings"><i class="oi" data-icon="settings"/></button>
                     </t>
                 </t>
                 <div class="ms-auto d-flex gap-2 d-lg-none">
@@ -40,7 +40,7 @@
             </div>
             <div t-foreach="this.state.tokenAlerts" t-as="alert" t-key="alert.account_id"
                  class="alert alert-danger rounded-0 mb-0 py-2 px-3 d-flex align-items-center gap-2 o_ls_token_alert">
-                <i class="fa fa-exclamation-triangle"/>
+                <i class="oi" data-icon="warning"/>
                 <span><strong t-out="alert.name"/>: connection lost, comments and messages are not received. Reconnect it in Configuration › Connected Accounts.</span>
                 <small class="text-muted ms-auto text-truncate" style="max-width: 40%" t-out="alert.error"/>
             </div>
@@ -49,7 +49,21 @@
             </div>
             <div t-else="" class="o_ls_columns flex-grow-1" t-att-data-tab="this.state.mobileTab">
                 <section class="o_ls_col o_ls_col_comments border-end">
-                    <CommentFeed model="this.model"/>
+                    <div class="o_ls_left_tabs d-flex border-bottom">
+                        <button class="btn btn-sm flex-fill rounded-0 o_ls_tab_comments"
+                                t-att-class="this.state.leftTab === 'comments' ? 'o_ls_tab_active' : ''"
+                                t-on-click="() => (this.state.leftTab = 'comments')">
+                            <i class="oi me-1" data-icon="forum"/>Comments
+                        </button>
+                        <button class="btn btn-sm flex-fill rounded-0 o_ls_tab_conversations"
+                                t-att-class="this.state.leftTab === 'conversations' ? 'o_ls_tab_active' : ''"
+                                t-on-click="() => (this.state.leftTab = 'conversations')">
+                            <i class="oi me-1" data-icon="mail"/>Conversations
+                            <span t-if="this.model.unreadCount" class="badge rounded-pill text-bg-danger ms-1" t-out="this.model.unreadCount"/>
+                        </button>
+                    </div>
+                    <CommentFeed t-if="this.state.leftTab === 'comments'" model="this.model"/>
+                    <ConversationList t-else="" model="this.model"/>
                 </section>
                 <section class="o_ls_col o_ls_col_chat border-end">
                     <ConversationPanel model="this.model"/>
@@ -63,7 +77,7 @@
     </t>
 
     <t t-name="livestream_sale.CommentFeed">
-        <div class="d-flex flex-column h-100">
+        <div class="d-flex flex-column flex-grow-1 min-h-0">
             <div class="p-2 border-bottom">
                 <div class="d-flex flex-wrap gap-1 mb-2">
                     <button class="btn btn-sm" t-att-class="!this.state.tagFilter ? 'btn-primary' : 'btn-light'"
@@ -82,7 +96,7 @@
                            t-att-value="this.state.search" t-on-input="(ev) => this.onSearch(ev)"/>
                     <button t-if="this.state.canSimulate" class="btn btn-sm btn-outline-secondary text-nowrap o_ls_sim_comment"
                             t-on-click="() => this.model.simulateComment()" title="Simulate a comment">
-                        <i class="fa fa-flask"/> Comment
+                        <i class="oi" data-icon="science"/> Comment
                     </button>
                 </div>
             </div>
@@ -97,11 +111,12 @@
                             <div class="d-flex align-items-center gap-1">
                                 <span class="badge o_ls_pf" t-att-class="this.platformInfo(c.platform).cls" t-out="this.platformInfo(c.platform).label"/>
                                 <span class="badge" t-att-class="c.source_type === 'post' ? 'o_ls_src_post' : 'text-bg-danger'" t-out="c.source_type === 'post' ? 'POST' : 'LIVE'"/>
+                                <i t-if="c.customer_unread" class="oi oi-filled text-danger flex-shrink-0 o_ls_customer_unread" data-icon="chat_bubble" title="Customer just wrote"/>
                                 <strong class="text-truncate" t-out="c.customer_name"/>
                                 <span t-if="c.tag_code" class="badge text-bg-info"><t t-out="c.tag_code"/><t t-if="c.quantity > 1"> ×<t t-out="c.quantity"/></t></span>
                                 <span class="ms-auto small text-muted" t-out="this.time(c.comment_time)"/>
                             </div>
-                            <div t-if="this.model.isAll" class="small text-muted text-truncate"><i class="fa fa-angle-right me-1"/><t t-out="c.session_name"/></div>
+                            <div t-if="this.model.isAll" class="small text-muted text-truncate"><i class="oi me-1" data-icon="chevron_right"/><t t-out="c.session_name"/></div>
                             <div class="small text-break" t-out="c.message"/>
                             <div class="d-flex align-items-center gap-2 mt-1">
                                 <span class="badge" t-att-class="this.stateBadge(c.state)" t-out="c.state"/>
@@ -119,24 +134,24 @@
 
     <t t-name="livestream_sale.ConversationPanel">
         <div class="d-flex flex-column h-100">
-            <t t-if="this.originComment">
+            <t t-if="this.state.panel">
                 <div class="p-2 border-bottom bg-100">
                     <div class="d-flex align-items-center gap-2">
-                        <span class="badge o_ls_pf" t-att-class="this.platformInfo(this.originComment.platform).cls"
-                              t-out="this.platformInfo(this.originComment.platform).label"/>
-                        <strong t-out="this.originComment.customer_name"/>
+                        <span class="badge o_ls_pf" t-att-class="this.platformInfo(this.headerPlatform).cls"
+                              t-out="this.platformInfo(this.headerPlatform).label"/>
+                        <strong t-out="this.state.panel.customer.name"/>
                         <span class="badge" t-att-class="this.windowClass" t-out="this.windowLabel"/>
                         <button t-if="this.state.canSimulate" class="btn btn-sm btn-outline-secondary ms-auto"
-                                t-on-click="() => this.simulateReply()" title="Simulate customer reply"><i class="fa fa-flask"/> Reply</button>
+                                t-on-click="() => this.simulateReply()" title="Simulate customer reply"><i class="oi" data-icon="science"/> Reply</button>
                     </div>
                     <div t-if="this.igLiveHint" class="small text-danger mt-1">
-                        <i class="fa fa-clock-o me-1"/>Instagram: private replies only work while the live is running.
+                        <i class="oi me-1" data-icon="schedule"/>Instagram: private replies only work while the live is running.
                     </div>
-                    <div class="o_ls_origin mt-1 p-2 rounded border bg-view small">
-                        <i class="fa fa-comment-o me-1"/> Comment: <em t-out="this.originComment.message"/>
+                    <div t-if="this.originComment" class="o_ls_origin mt-1 p-2 rounded border bg-view small">
+                        <i class="oi me-1" data-icon="chat_bubble"/> Comment: <em t-out="this.originComment.message"/>
                         <div class="text-muted mt-1">
                             <t t-out="this.originComment.source_type === 'post' ? 'Post' : 'Live'"/>: <t t-out="this.originComment.session_name"/>
-                            <a t-if="this.state.panel.permalink_url" t-att-href="this.state.panel.permalink_url" target="_blank" class="ms-2"><i class="fa fa-external-link me-1"/>Open post</a>
+                            <a t-if="this.state.panel.permalink_url" t-att-href="this.state.panel.permalink_url" target="_blank" class="ms-2"><i class="oi me-1" data-icon="open_in_new"/>Open post</a>
                         </div>
                     </div>
                 </div>
@@ -153,12 +168,12 @@
                 <div class="p-2 border-top d-flex gap-2">
                     <button class="btn btn-success o_ls_send_deposit" t-att-disabled="!this.state.panel.order or this.state.busy"
                             t-on-click="() => this.model.sendDepositRequest()">
-                        <i class="fa fa-qrcode me-1"/> Send deposit request &amp; QR
+                        <i class="oi me-1" data-icon="qr_code_2"/> Send deposit request &amp; QR
                     </button>
                 </div>
             </t>
             <div t-else="" class="flex-grow-1 d-flex align-items-center justify-content-center text-muted p-4 text-center">
-                Pick a comment and click “Open &amp; close sale” to chat with the customer.
+                Pick a comment (“Open &amp; close sale”) or a conversation to chat with the customer.
             </div>
         </div>
     </t>
@@ -166,7 +181,7 @@
     <t t-name="livestream_sale.OrderPanel">
         <div class="o_ls_order o_ls_card card">
             <div class="card-header o_ls_card_header_order d-flex align-items-center gap-2">
-                <i class="fa fa-shopping-cart"/>
+                <i class="oi" data-icon="shopping_cart"/>
                 <span class="fw-bold">Customer order</span>
                 <span t-if="this.order" class="badge text-bg-light ms-auto" t-out="this.order.name"/>
             </div>
@@ -182,7 +197,7 @@
                                        t-att-value="line.quantity" t-on-change="(ev) => this.setLine(line, 'quantity', ev)"/></td>
                                 <td style="width: 110px"><input type="number" min="0" step="1000" class="form-control form-control-sm"
                                        t-att-value="line.price_unit" t-on-change="(ev) => this.setLine(line, 'price_unit', ev)"/></td>
-                                <td style="width: 30px"><button class="btn btn-sm btn-link text-danger" t-on-click="() => this.model.removeLine(line_index)"><i class="fa fa-times"/></button></td>
+                                <td style="width: 30px"><button class="btn btn-sm btn-link text-danger" t-on-click="() => this.model.removeLine(line_index)"><i class="oi" data-icon="close"/></button></td>
                             </tr>
                         </t>
                     </tbody>
@@ -236,12 +251,12 @@
                     <img t-att-src="this.order.qr_url" class="o_ls_qr border rounded" alt="VietQR"/>
                     <div class="d-flex flex-column gap-1">
                         <code class="fs-5" t-out="this.order.payment_ref"/>
-                        <button class="btn btn-sm btn-secondary" t-on-click="() => this.model.copyTransferContent()"><i class="fa fa-copy me-1"/>Copy transfer content</button>
-                        <button class="btn btn-sm btn-success" t-att-disabled="this.state.busy" t-on-click="() => this.model.sendDepositRequest()"><i class="fa fa-paper-plane me-1"/>Send to chat</button>
+                        <button class="btn btn-sm btn-secondary" t-on-click="() => this.model.copyTransferContent()"><i class="oi me-1" data-icon="content_copy"/>Copy transfer content</button>
+                        <button class="btn btn-sm btn-success" t-att-disabled="this.state.busy" t-on-click="() => this.model.sendDepositRequest()"><i class="oi me-1" data-icon="send"/>Send to chat</button>
                     </div>
                 </div>
                 <div t-elif="this.order.qr_error" class="alert alert-warning small p-2" t-out="this.order.qr_error"/>
-                <div t-elif="this.order.deposit_due &lt;= 0" class="alert alert-success small p-2 mb-0"><i class="fa fa-check me-1"/>Deposit fully received.</div>
+                <div t-elif="this.order.deposit_due &lt;= 0" class="alert alert-success small p-2 mb-0"><i class="oi me-1" data-icon="check"/>Deposit fully received.</div>
             </t>
             </div>
         </div>
@@ -250,13 +265,13 @@
     <t t-name="livestream_sale.BankFeed">
         <div class="o_ls_bank o_ls_card card d-flex flex-column flex-grow-1 min-h-0">
             <div class="card-header o_ls_card_header_bank d-flex align-items-center gap-2">
-                <i class="fa fa-university"/>
+                <i class="oi" data-icon="account_balance"/>
                 <span class="fw-bold">Incoming transfers</span>
                 <span t-if="this.unmatchedCount" class="badge text-bg-warning" t-att-title="'Unmatched'">
                     <t t-out="this.unmatchedCount"/> to match
                 </span>
                 <button t-if="this.state.canSimulate" class="btn btn-sm btn-light ms-auto o_ls_sim_bank"
-                        t-on-click="() => this.simulate()"><i class="fa fa-flask"/> Transfer</button>
+                        t-on-click="() => this.simulate()"><i class="oi" data-icon="science"/> Transfer</button>
             </div>
             <div class="o_ls_scroll o_ls_bank_body flex-grow-1 p-2">
                 <div t-if="!this.state.bankTransactions.length" class="p-3 text-center text-muted small">No transfers yet.</div>
@@ -270,7 +285,7 @@
                         </div>
                         <div class="small text-break" t-out="tx.content"/>
                         <div t-if="tx.state === 'matched'" class="small text-success">
-                            <i class="fa fa-check-circle me-1"/><t t-out="tx.sale_order_name"/> · <t t-out="tx.partner_name"/>
+                            <i class="oi me-1" data-icon="check_circle"/><t t-out="tx.sale_order_name"/> · <t t-out="tx.partner_name"/>
                             <span class="text-muted" t-if="tx.match_method === 'manual'"> (manual)</span>
                         </div>
                         <div t-elif="tx.state === 'unmatched'" class="d-flex flex-wrap gap-1 mt-1">
@@ -285,6 +300,48 @@
                                     <t t-out="sug.name"/> (<t t-out="sug.score"/>)
                                 </button>
                             </t>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="livestream_sale.ConversationList">
+        <div class="d-flex flex-column flex-grow-1 min-h-0">
+            <div class="p-2 border-bottom">
+                <div class="d-flex flex-wrap gap-1 mb-2">
+                    <t t-foreach="this.filters" t-as="f" t-key="f[0]">
+                        <button class="btn btn-sm" t-att-class="this.state.convFilter === f[0] ? 'btn-primary' : 'btn-light'"
+                                t-on-click="() => (this.state.convFilter = f[0])">
+                            <t t-out="f[1]"/>
+                            <span t-if="f[0] === 'unread' and this.model.unreadCount" class="badge text-bg-danger ms-1" t-out="this.model.unreadCount"/>
+                        </button>
+                    </t>
+                </div>
+                <input type="search" class="form-control form-control-sm" placeholder="Search customer or text…"
+                       t-att-value="this.state.search" t-on-input="(ev) => this.onSearch(ev)"/>
+            </div>
+            <div class="o_ls_scroll flex-grow-1">
+                <div t-if="!this.model.filteredConversations.length" class="p-4 text-center text-muted">No conversations.</div>
+                <t t-foreach="this.model.filteredConversations" t-as="c" t-key="c.channel_id">
+                    <div class="o_ls_conv d-flex gap-2 p-2 border-bottom" role="button"
+                         t-att-class="{ 'o_ls_conv_unread': c.unread, 'o_ls_active': c.channel_id === this.model.activeChannelId, 'o_ls_flash': this.state.highlight['v' + c.channel_id] }"
+                         t-on-click="() => this.model.openConversation(c.customer_id)">
+                        <img t-if="c.avatar_url" t-att-src="c.avatar_url" class="o_ls_avatar rounded-circle" alt=""/>
+                        <div t-else="" class="o_ls_avatar rounded-circle bg-200 d-flex align-items-center justify-content-center fw-bold" t-out="c.customer_name[0]"/>
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="d-flex align-items-center gap-1">
+                                <span class="badge o_ls_pf" t-att-class="this.platformInfo(c.platform).cls" t-out="this.platformInfo(c.platform).label"/>
+                                <span class="text-truncate o_ls_conv_name" t-out="c.customer_name"/>
+                                <span class="ms-auto small text-muted text-nowrap" t-out="this.time(c.last_message_at)"/>
+                                <span t-if="c.unread" class="o_ls_unread_dot rounded-circle bg-danger" title="Unread"/>
+                            </div>
+                            <div class="small text-truncate o_ls_conv_preview" t-out="c.preview"/>
+                            <div class="d-flex align-items-center gap-1 mt-1">
+                                <span class="badge" t-att-class="this.windowBadge(c)[0]" t-out="this.windowBadge(c)[1]"/>
+                                <span t-if="c.has_order" class="badge text-bg-info">Order</span>
+                            </div>
                         </div>
                     </div>
                 </t>
