@@ -98,13 +98,45 @@ class DiscussChannel(models.Model):
             )
 
     def _livestream_mark_seen(self):
-        for channel in self.sudo():
+        """Team-wide "read". Silent when nothing was unread (opening a comment must not ping every console)."""
+        unread = self.sudo().filtered("livestream_unread")
+        for channel in unread:
             channel.write({
                 "livestream_seen_at": fields.Datetime.now(),
                 "livestream_seen_message_id": channel.livestream_last_inbound_message_id,
             })
-        self._livestream_notify_conversation()
+        unread._livestream_notify_conversation()
         return True
+
+    @api.model
+    def _livestream_backfill_conversation_state(self):
+        """Fill the conversation-list fields of channels created before they existed (history counts as read)."""
+        self.env.flush_all()  # raw SQL below must see pending ORM writes
+        self.env.cr.execute("""
+            WITH last_msg AS (
+                SELECT m.res_id, MAX(m.date) AS last_at
+                  FROM mail_message m
+                 WHERE m.model = 'discuss.channel' AND m.message_type = 'comment' AND m.subtype_id = %(comment)s
+                 GROUP BY m.res_id
+            ), last_in AS (
+                SELECT DISTINCT ON (m.res_id) m.res_id, m.id, m.date
+                  FROM mail_message m
+                 WHERE m.model = 'discuss.channel' AND m.livestream_external_id IS NOT NULL
+                 ORDER BY m.res_id, m.id DESC
+            )
+            UPDATE discuss_channel c
+               SET livestream_last_message_at = last_msg.last_at,
+                   livestream_last_inbound_at = last_in.date,
+                   livestream_last_inbound_message_id = COALESCE(last_in.id, 0),
+                   livestream_seen_message_id = COALESCE(last_in.id, 0)
+              FROM last_msg
+              LEFT JOIN last_in ON last_in.res_id = last_msg.res_id
+             WHERE c.id = last_msg.res_id AND c.channel_type = 'livestream' AND c.livestream_last_message_at IS NULL
+        """, {"comment": self.env.ref("mail.mt_comment").id})
+        self.invalidate_model([
+            "livestream_last_message_at", "livestream_last_inbound_at",
+            "livestream_last_inbound_message_id", "livestream_seen_message_id",
+        ])
 
     def _store_channel_fields(self, res: Store.FieldList):
         super()._store_channel_fields(res)

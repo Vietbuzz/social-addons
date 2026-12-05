@@ -102,8 +102,12 @@ class LivestreamCustomer(models.Model):
     def action_open_conversation(self):
         """Console "Conversations" tab: open (or create) this customer's channel and mark it seen."""
         self.ensure_one()
-        channel = self._get_or_create_channel()
-        channel._livestream_mark_seen()
+        latest = self.env["livestream.comment"].search([("customer_id", "=", self.id)], order="id desc", limit=1)
+        if latest:  # same as clicking the latest comment: private replies target that comment
+            channel = self.env["discuss.channel"].browse(latest.action_open_conversation()["channel_id"])
+        else:
+            channel = self._get_or_create_channel()
+            channel._livestream_mark_seen()
         return {"channel_id": channel.id, "conversation": channel.sudo()._livestream_conversation_format()}
 
     def action_create_order(self, lines, phone, name, street, deposit_amount, comment_id=False):
@@ -114,6 +118,8 @@ class LivestreamCustomer(models.Model):
         if (deposit_amount or 0) <= 0 and not self.env.user.has_group("livestream_sale.group_livestream_manager"):
             raise UserError(self.env._("A deposit is required; only a manager can create an order without deposit."))
         comment = self.env["livestream.comment"].browse(comment_id)
+        if comment and comment.customer_id != self:
+            raise UserError(self.env._("This comment belongs to another customer."))
         channel = (comment.channel_id or self.channel_id) or self._get_or_create_channel()
         partner = self.env["res.partner"]._livestream_find_or_create(name or self.name, phone, street)
         if self.partner_id != partner:

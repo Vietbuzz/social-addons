@@ -224,3 +224,76 @@ class TestConversationsConsole(LivestreamCommon):
             "0987654321", "Tran Thi B", "HCM", 50000,
         )
         self.assertEqual(Console.conversation_panel(self.dm.id)["order"]["id"], order_id)
+
+
+@tagged("post_install", "-at_install", "livestream")
+class TestConversationsReviewFixes(LivestreamCommon):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.Console = cls.env["livestream.console"]
+        cls.Comment = cls.env["livestream.comment"]
+        cls.old_comment = cls.Comment._ingest(cls.session, "c-old", "u1", "Nguyen Van A", "69", fields.Datetime.now())
+        cls.customer = cls.old_comment.customer_id
+        cls.customer.psid = "psid-a"
+        cls.dm = cls.env["livestream.customer"].create({
+            "account_id": cls.ls_account.id, "external_user_id": "psid:psid-b", "psid": "psid-b", "name": "Tran Thi B",
+        })
+        cls.assistant = new_test_user(
+            cls.env, login="ls_conv_assistant2", groups="livestream_sale.group_livestream_user",
+            company_id=cls.company_data["company"].id,
+        )
+        cls.Account = cls.registry["livestream.account"]
+
+    def test_backfill_existing_channels(self):
+        self.dm._receive_message("tin cũ", "m.old")
+        ch = self.dm.channel_id
+        msg = ch.message_ids.filtered(lambda m: m.livestream_external_id == "m.old")
+        ch.write({"livestream_last_message_at": False, "livestream_last_inbound_at": False,
+                  "livestream_last_inbound_message_id": 0, "livestream_seen_message_id": 0})
+        self.env["discuss.channel"]._livestream_backfill_conversation_state()
+        self.assertEqual(ch.livestream_last_message_at, msg.date)
+        self.assertEqual(ch.livestream_last_inbound_message_id, msg.id)
+        self.assertFalse(ch.livestream_unread)  # history is not flagged unread on deploy
+        self.assertIn(self.dm.id, [c["customer_id"] for c in self.Console.load("all")["conversations"]])
+
+    def test_order_channel_column_indexed(self):
+        self.assertTrue(self.env["sale.order"]._fields["livestream_channel_id"].index)
+
+    def test_open_conversation_uses_latest_comment(self):
+        self.old_comment.action_open_conversation()
+        self.old_comment.private_reply_sent = True
+        new_comment = self.Comment._ingest(self.session, "c-new", "u1", "Nguyen Van A", "69 x2", fields.Datetime.now())
+        res = self.customer.action_open_conversation()
+        ch = self.env["discuss.channel"].browse(res["channel_id"])
+        self.assertEqual(ch.livestream_origin_comment_id, new_comment)
+        self.assertEqual((new_comment.state, new_comment.channel_id), ("contacted", ch))
+        # window closed: the first message goes out as a private reply to the NEW comment
+        with patch.object(self.Account, "_livestream_private_reply", autospec=True, return_value="psid-a") as pr:
+            ch.message_post(body="Dạ shop gửi đơn ạ", message_type="comment", subtype_xmlid="mail.mt_comment")
+        self.assertEqual(pr.call_args.args[1], new_comment)
+
+    def test_create_order_rejects_foreign_comment(self):
+        with self.assertRaises(UserError):
+            self.dm.action_create_order(
+                [{"product_id": self.product_shirt.id, "quantity": 1, "price_unit": 150000}],
+                "0987654321", "Tran Thi B", "", 50000, comment_id=self.old_comment.id,
+            )
+
+    def test_mark_seen_without_unread_is_silent(self):
+        ch = self.env["discuss.channel"].browse(self.old_comment.action_open_conversation()["channel_id"])
+        with patch.object(self.Account, "_notify_console", autospec=True) as notify:
+            self.old_comment.action_open_conversation()
+            ch._livestream_mark_seen()
+        self.assertFalse([c for c in notify.call_args_list if c.args[1] == "livestream/conversation"])
+
+    def test_dm_order_qr_for_non_member(self):
+        self.dm._receive_message("shop ơi", "m.b")
+        self.dm.action_create_order(
+            [{"product_id": self.product_shirt.id, "quantity": 1, "price_unit": 150000}],
+            "0987654321", "Tran Thi B", "HCM", 50000,
+        )
+        self.assertNotIn(self.assistant.partner_id, self.dm.channel_id.channel_member_ids.partner_id)
+        order = self.Console.with_user(self.assistant).conversation_panel(self.dm.id)["order"]
+        self.assertFalse(order["qr_error"])
+        self.assertTrue(order["qr_url"])

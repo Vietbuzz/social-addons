@@ -1,6 +1,6 @@
 {
     "name": "Livestream Sale",
-    "version": "20.0.1.0.0",
+    "version": "20.0.1.1.0",
     "category": "Sales/Sales",
     "summary": "Sell from social livestreams: comments, chat, orders and verified deposits",
     "description": " ",  # README.md is a setup guide, not the module description

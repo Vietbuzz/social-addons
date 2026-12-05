@@ -208,6 +208,9 @@ export class ConsoleModel {
             return;
         }
         for (const item of payload.items) {
+            if (!item.last_message_at) {
+                continue; // no message yet: not part of the list (load() excludes it too)
+            }
             const idx = s.conversations.findIndex((c) => c.channel_id === item.channel_id);
             const isNewMessage = idx < 0 || s.conversations[idx].last_message_at !== item.last_message_at;
             if (idx >= 0) {

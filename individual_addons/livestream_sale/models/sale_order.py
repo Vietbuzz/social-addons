@@ -24,7 +24,7 @@ class SaleOrder(models.Model):
 
     livestream_session_id = fields.Many2one("livestream.session", "Live Session", index="btree_not_null", copy=False)
     livestream_comment_ids = fields.One2many("livestream.comment", "sale_order_id", "Live Comments")
-    livestream_channel_id = fields.Many2one("discuss.channel", "Live Conversation", copy=False)
+    livestream_channel_id = fields.Many2one("discuss.channel", "Live Conversation", copy=False, index="btree_not_null")
     livestream_payment_ref = fields.Char("Transfer Reference", readonly=True, copy=False, index="btree_not_null")
     livestream_deposit_due = fields.Monetary(
         "Deposit Due", compute="_compute_livestream_deposit_due", currency_field="currency_id",
