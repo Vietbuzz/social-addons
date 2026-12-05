@@ -6,10 +6,11 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0-20261112\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 07:23+0000\n"
+"POT-Creation-Date: 2026-12-05 11:17+0000\n"
 "PO-Revision-Date: 2026-11-25 07:23+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
+"Language: vi\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
@@ -35,6 +36,24 @@ msgstr "+ Tìm sản phẩm bất kỳ (tên / mã)…"
 
 #. module: livestream_sale
 #. odoo-javascript
+#: code:addons/livestream_sale/static/src/console/conversation_list.js:0
+msgid "24h closed"
+msgstr "Hết 24h"
+
+#. module: livestream_sale
+#. odoo-javascript
+#: code:addons/livestream_sale/static/src/console/conversation_list.js:0
+msgid "24h ending"
+msgstr "Sắp hết 24h"
+
+#. module: livestream_sale
+#. odoo-javascript
+#: code:addons/livestream_sale/static/src/console/conversation_list.js:0
+msgid "24h open"
+msgstr "Còn 24h"
+
+#. module: livestream_sale
+#. odoo-javascript
 #: code:addons/livestream_sale/static/src/console/console.xml:0
 msgid ""
 ": connection lost, comments and messages are not received. Reconnect it in "
@@ -48,7 +67,7 @@ msgstr ""
 
 #. module: livestream_sale
 #. odoo-python
-#: code:addons/livestream_sale/models/livestream_comment.py:0
+#: code:addons/livestream_sale/models/livestream_customer.py:0
 msgid ""
 "A deposit is required; only a manager can create an order without deposit."
 msgstr ""
@@ -89,13 +108,14 @@ msgstr ""
 
 #. module: livestream_sale
 #. odoo-python
-#: code:addons/livestream_sale/models/livestream_comment.py:0
+#: code:addons/livestream_sale/models/livestream_customer.py:0
 msgid "Add at least one product."
 msgstr "Hãy thêm ít nhất một sản phẩm."
 
 #. module: livestream_sale
 #. odoo-javascript
 #: code:addons/livestream_sale/static/src/console/console.xml:0
+#: code:addons/livestream_sale/static/src/console/conversation_list.js:0
 msgid "All"
 msgstr "Tất cả"
 
@@ -204,9 +224,11 @@ msgstr "Không được sửa dữ liệu gốc của giao dịch ngân hàng."
 #. odoo-python
 #: code:addons/livestream_sale/models/livestream_bank_transaction.py:0
 msgid ""
-"Bank transfer %(amount)s đ (%(content)s) matched to %(order)s (%(method)s by"
-" %(user)s)."
-msgstr "Khoản chuyển %(amount)s đ (%(content)s) đã khớp vào %(order)s (%(method)s bởi %(user)s)."
+"Bank transfer %(amount)s đ (%(content)s) matched to %(order)s (%(method)s by "
+"%(user)s)."
+msgstr ""
+"Khoản chuyển %(amount)s đ (%(content)s) đã khớp vào %(order)s (%(method)s "
+"bởi %(user)s)."
 
 #. module: livestream_sale
 #: model_terms:ir.ui.view,arch_db:livestream_sale.livestream_unmatch_wizard_view_form
@@ -222,17 +244,16 @@ msgstr ""
 #. module: livestream_sale
 #: model:ir.model.fields,help:livestream_sale.field_discuss_channel__channel_type
 msgid ""
-"Chat is private and unique between 2 persons. Group is private among invited"
-" persons. Channel can be freely joined (depending on its configuration)."
+"Chat is private and unique between 2 persons. Group is private among invited "
+"persons. Channel can be freely joined (depending on its configuration)."
 msgstr ""
 "Chat là riêng tư và chỉ giữa 2 người. Nhóm là riêng tư cho một nhóm người "
-"được mời. Kênh có thể tham dự tự do (tùy theo cấu hình)."
-"Chat là riêng tư và chỉ giữa 2 người. Nhóm là riêng tư cho một nhóm người "
-"được mời. Kênh có thể tham dự tự do (tùy theo cấu hình)."
-"Chat là riêng tư và chỉ giữa 2 người. Nhóm là riêng tư cho một nhóm người "
-"được mời. Kênh có thể tham dự tự do (tùy theo cấu hình)."
-"Chat là riêng tư và chỉ giữa 2 người. Nhóm là riêng tư cho một nhóm người "
-"được mời. Kênh có thể tham dự tự do (tùy theo cấu hình)."
+"được mời. Kênh có thể tham dự tự do (tùy theo cấu hình).Chat là riêng tư và "
+"chỉ giữa 2 người. Nhóm là riêng tư cho một nhóm người được mời. Kênh có thể "
+"tham dự tự do (tùy theo cấu hình).Chat là riêng tư và chỉ giữa 2 người. Nhóm "
+"là riêng tư cho một nhóm người được mời. Kênh có thể tham dự tự do (tùy theo "
+"cấu hình).Chat là riêng tư và chỉ giữa 2 người. Nhóm là riêng tư cho một "
+"nhóm người được mời. Kênh có thể tham dự tự do (tùy theo cấu hình)."
 
 #. module: livestream_sale
 #. odoo-javascript
@@ -286,6 +307,8 @@ msgid "Comment:"
 msgstr "Bình luận:"
 
 #. module: livestream_sale
+#. odoo-javascript
+#: code:addons/livestream_sale/static/src/console/console.xml:0
 #: model:ir.actions.act_window,name:livestream_sale.livestream_comment_action
 #: model:ir.ui.menu,name:livestream_sale.menu_livestream_comments
 msgid "Comments"
@@ -312,7 +335,9 @@ msgstr "Cấu hình"
 msgid ""
 "Configure a deposit provider with a bank journal and bank account on the "
 "live account first."
-msgstr "Hãy cấu hình nhà cung cấp thu cọc (có sổ ngân hàng và tài khoản ngân hàng) trên tài khoản kết nối trước."
+msgstr ""
+"Hãy cấu hình nhà cung cấp thu cọc (có sổ ngân hàng và tài khoản ngân hàng) "
+"trên tài khoản kết nối trước."
 
 #. module: livestream_sale
 #. odoo-python
@@ -350,6 +375,18 @@ msgstr "Đã liên hệ"
 #: model:ir.model.fields,field_description:livestream_sale.field_discuss_channel__channel_type
 msgid "Conversation Type"
 msgstr ""
+
+#. module: livestream_sale
+#. odoo-python
+#: code:addons/livestream_sale/models/livestream_console.py:0
+msgid "Conversation not found."
+msgstr "Không tìm thấy hội thoại."
+
+#. module: livestream_sale
+#. odoo-javascript
+#: code:addons/livestream_sale/static/src/console/console.xml:0
+msgid "Conversations"
+msgstr "Hội thoại"
 
 #. module: livestream_sale
 #. odoo-javascript
@@ -413,6 +450,18 @@ msgstr "Khách hàng"
 #: model:ir.model.constraint,message:livestream_sale.constraint_livestream_customer_account_user_uniq
 msgid "Customer identity already exists."
 msgstr "Danh tính khách đã tồn tại."
+
+#. module: livestream_sale
+#. odoo-javascript
+#: code:addons/livestream_sale/static/src/console/console.xml:0
+msgid "Customer just wrote"
+msgstr "Khách vừa nhắn"
+
+#. module: livestream_sale
+#. odoo-python
+#: code:addons/livestream_sale/models/livestream_console.py:0
+msgid "Customer not found."
+msgstr "Không tìm thấy khách."
 
 #. module: livestream_sale
 #. odoo-javascript
@@ -638,6 +687,16 @@ msgid "Last Comment"
 msgstr "Bình luận gần nhất"
 
 #. module: livestream_sale
+#: model:ir.model.fields,field_description:livestream_sale.field_discuss_channel__livestream_last_inbound_at
+msgid "Last Customer Message"
+msgstr "Tin khách gửi gần nhất"
+
+#. module: livestream_sale
+#: model:ir.model.fields,field_description:livestream_sale.field_discuss_channel__livestream_last_message_at
+msgid "Last Message"
+msgstr "Tin nhắn gần nhất"
+
+#. module: livestream_sale
 #: model:ir.model.fields,field_description:livestream_sale.field_livestream_account__write_uid
 #: model:ir.model.fields,field_description:livestream_sale.field_livestream_bank_transaction__write_uid
 #: model:ir.model.fields,field_description:livestream_sale.field_livestream_comment__write_uid
@@ -726,6 +785,11 @@ msgid "Livestream Customer Identity"
 msgstr ""
 
 #. module: livestream_sale
+#: model:ir.model.fields,field_description:livestream_sale.field_discuss_channel__livestream_last_inbound_message_id
+msgid "Livestream Last Inbound Message"
+msgstr "Mã tin khách gửi gần nhất"
+
+#. module: livestream_sale
 #: model:res.groups,name:livestream_sale.group_livestream_manager
 msgid "Livestream Manager"
 msgstr "Quản lý livestream"
@@ -751,6 +815,11 @@ msgid "Livestream Sale"
 msgstr ""
 
 #. module: livestream_sale
+#: model:ir.model.fields,field_description:livestream_sale.field_discuss_channel__livestream_seen_message_id
+msgid "Livestream Seen Message"
+msgstr "Mã tin đã xem"
+
+#. module: livestream_sale
 #: model:ir.model,name:livestream_sale.model_livestream_session
 msgid "Livestream Session"
 msgstr ""
@@ -759,6 +828,11 @@ msgstr ""
 #: model:ir.model,name:livestream_sale.model_livestream_simulator
 msgid "Livestream Simulator"
 msgstr ""
+
+#. module: livestream_sale
+#: model:ir.model.fields,field_description:livestream_sale.field_discuss_channel__livestream_unread
+msgid "Livestream Unread"
+msgstr "Chưa đọc"
 
 #. module: livestream_sale
 #: model:ir.model,name:livestream_sale.model_livestream_webhook_event
@@ -874,6 +948,12 @@ msgstr "Chưa có bình luận."
 #. module: livestream_sale
 #. odoo-javascript
 #: code:addons/livestream_sale/static/src/console/console.xml:0
+msgid "No conversations."
+msgstr "Chưa có hội thoại."
+
+#. module: livestream_sale
+#. odoo-javascript
+#: code:addons/livestream_sale/static/src/console/console.xml:0
 msgid "No customer selected."
 msgstr "Chưa chọn khách."
 
@@ -888,6 +968,12 @@ msgstr "Chưa có phiên live. Tạo phiên tại Livestream › Phiên live."
 #: code:addons/livestream_sale/static/src/console/console_model.js:0
 msgid "No open source to simulate on."
 msgstr "Không có nguồn đang mở để giả lập."
+
+#. module: livestream_sale
+#. odoo-javascript
+#: code:addons/livestream_sale/static/src/console/conversation_list.js:0
+msgid "No order"
+msgstr "Chưa có đơn"
 
 #. module: livestream_sale
 #. odoo-javascript
@@ -950,8 +1036,7 @@ msgstr ""
 #. module: livestream_sale
 #. odoo-python
 #: code:addons/livestream_sale/models/sale_order.py:0
-msgid ""
-"Only a livestream manager can change the deposit of a livestream order."
+msgid "Only a livestream manager can change the deposit of a livestream order."
 msgstr ""
 
 #. module: livestream_sale
@@ -1008,6 +1093,12 @@ msgstr "Mở bài viết"
 #: model:ir.ui.menu,name:livestream_sale.menu_livestream_console
 msgid "Operator Console"
 msgstr "Bảng điều hành"
+
+#. module: livestream_sale
+#. odoo-javascript
+#: code:addons/livestream_sale/static/src/console/console.xml:0
+msgid "Order"
+msgstr "Đơn"
 
 #. module: livestream_sale
 #. odoo-python
@@ -1091,8 +1182,9 @@ msgstr "Số điện thoại"
 #. odoo-javascript
 #: code:addons/livestream_sale/static/src/console/console.xml:0
 msgid ""
-"Pick a comment and click “Open & close sale” to chat with the customer."
-msgstr "Chọn một bình luận và bấm “Mở hội thoại & Chốt” để chat với khách."
+"Pick a comment (“Open & close sale”) or a conversation to chat with the "
+"customer."
+msgstr "Chọn một bình luận (“Mở hội thoại & Chốt”) hoặc một hội thoại để chat với khách."
 
 #. module: livestream_sale
 #: model:ir.model.fields,field_description:livestream_sale.field_livestream_account__platform
@@ -1186,13 +1278,13 @@ msgstr ""
 msgid ""
 "Provider receiving bank transfers for deposits; its journal's bank account "
 "is used for VietQR."
-msgstr "Nhà cung cấp nhận tiền chuyển khoản cọc; tài khoản ngân hàng của sổ nhật ký được dùng để tạo VietQR."
+msgstr ""
 "Nhà cung cấp nhận tiền chuyển khoản cọc; tài khoản ngân hàng của sổ nhật ký "
-"được dùng để tạo VietQR."
-"Nhà cung cấp nhận tiền chuyển khoản cọc; tài khoản ngân hàng của sổ nhật ký "
-"được dùng để tạo VietQR."
-"Nhà cung cấp nhận tiền chuyển khoản cọc; tài khoản ngân hàng của sổ nhật ký "
-"được dùng để tạo VietQR."
+"được dùng để tạo VietQR.Nhà cung cấp nhận tiền chuyển khoản cọc; tài khoản "
+"ngân hàng của sổ nhật ký được dùng để tạo VietQR.Nhà cung cấp nhận tiền "
+"chuyển khoản cọc; tài khoản ngân hàng của sổ nhật ký được dùng để tạo "
+"VietQR.Nhà cung cấp nhận tiền chuyển khoản cọc; tài khoản ngân hàng của sổ "
+"nhật ký được dùng để tạo VietQR."
 
 #. module: livestream_sale
 #: model:ir.model.fields,field_description:livestream_sale.field_livestream_comment__quantity
@@ -1247,6 +1339,11 @@ msgstr "Đã lên lịch"
 #: code:addons/livestream_sale/static/src/console/console.xml:0
 msgid "Search customer or text…"
 msgstr "Tìm khách hoặc nội dung…"
+
+#. module: livestream_sale
+#: model:ir.model.fields,field_description:livestream_sale.field_discuss_channel__livestream_seen_at
+msgid "Seen by Team"
+msgstr "Nhóm xem lúc"
 
 #. module: livestream_sale
 #: model:ir.module.module,summary:base.module_livestream_sale
@@ -1373,8 +1470,8 @@ msgstr ""
 #. module: livestream_sale
 #: model_terms:ir.ui.view,arch_db:livestream_sale.livestream_unmatch_wizard_view_form
 msgid ""
-"The deposit payment will be cancelled and the transfer becomes available for"
-" matching again."
+"The deposit payment will be cancelled and the transfer becomes available for "
+"matching again."
 msgstr "Khoản thanh toán cọc sẽ bị hủy và giao dịch có thể được khớp lại."
 
 #. module: livestream_sale
@@ -1407,8 +1504,7 @@ msgstr "Đơn này chưa có hội thoại với khách."
 #. module: livestream_sale
 #. odoo-python
 #: code:addons/livestream_sale/models/livestream_bank_transaction.py:0
-msgid ""
-"This transaction is being processed by someone else, retry in a moment."
+msgid "This transaction is being processed by someone else, retry in a moment."
 msgstr "Giao dịch đang được người khác xử lý, thử lại sau giây lát."
 
 #. module: livestream_sale
@@ -1503,6 +1599,13 @@ msgid "Unmatched from %(order)s by %(user)s. Reason: %(reason)s"
 msgstr "%(user)s gỡ khớp khỏi %(order)s. Lý do: %(reason)s"
 
 #. module: livestream_sale
+#. odoo-javascript
+#: code:addons/livestream_sale/static/src/console/console.xml:0
+#: code:addons/livestream_sale/static/src/console/conversation_list.js:0
+msgid "Unread"
+msgstr "Chưa đọc"
+
+#. module: livestream_sale
 #. odoo-python
 #: code:addons/livestream_sale/models/livestream_webhook_event.py:0
 msgid "Unsupported simulator event kind: %s"
@@ -1525,6 +1628,12 @@ msgid "VietQR"
 msgstr ""
 
 #. module: livestream_sale
+#. odoo-javascript
+#: code:addons/livestream_sale/static/src/console/conversation_list.js:0
+msgid "Waiting"
+msgstr "Chờ khách"
+
+#. module: livestream_sale
 #: model:ir.model.fields.selection,name:livestream_sale.selection__discuss_channel__livestream_window_state__waiting
 msgid "Waiting for customer"
 msgstr "Chờ khách"
@@ -1532,8 +1641,7 @@ msgstr "Chờ khách"
 #. module: livestream_sale
 #. odoo-javascript
 #: code:addons/livestream_sale/static/src/console/conversation_panel.js:0
-msgid ""
-"Waiting for the customer to reply (1 private reply allowed per comment)"
+msgid "Waiting for the customer to reply (1 private reply allowed per comment)"
 msgstr "Chờ khách trả lời (mỗi bình luận chỉ được gửi 1 tin nhắn riêng)"
 
 #. module: livestream_sale
@@ -1542,12 +1650,20 @@ msgstr "Chờ khách trả lời (mỗi bình luận chỉ được gửi 1 tin 
 msgid ""
 "Waiting for the customer to reply on Messenger: only one private reply is "
 "allowed per comment."
-msgstr "Đang chờ khách trả lời trên Messenger: mỗi bình luận chỉ được gửi 1 tin nhắn riêng."
+msgstr ""
+"Đang chờ khách trả lời trên Messenger: mỗi bình luận chỉ được gửi 1 tin nhắn "
+"riêng."
 
 #. module: livestream_sale
 #: model_terms:ir.ui.view,arch_db:livestream_sale.livestream_unmatch_wizard_view_form
 msgid "Why is this match wrong?"
 msgstr "Vì sao khớp sai?"
+
+#. module: livestream_sale
+#. odoo-python
+#: code:addons/livestream_sale/models/discuss_channel.py:0
+msgid "You: %s"
+msgstr "Bạn: %s"
 
 #. module: livestream_sale
 #: model_terms:ir.ui.view,arch_db:livestream_sale.livestream_session_view_form
@@ -1571,7 +1687,9 @@ msgstr ""
 msgid ""
 "·\n"
 "                    due"
-msgstr "·\n                    còn thiếu"
+msgstr ""
+"·\n"
+"                    còn thiếu"
 
 #. module: livestream_sale
 #. odoo-javascript
@@ -1579,10 +1697,16 @@ msgstr "·\n                    còn thiếu"
 msgid ""
 "·\n"
 "                    paid"
-msgstr "·\n                    đã cọc"
+msgstr ""
+"·\n"
+"                    đã cọc"
 
 #. module: livestream_sale
 #. odoo-javascript
 #: code:addons/livestream_sale/static/src/console/console.xml:0
 msgid "★ All open sources"
 msgstr "★ Tất cả nguồn đang mở"
+
+#~ msgid ""
+#~ "Pick a comment and click “Open & close sale” to chat with the customer."
+#~ msgstr "Chọn một bình luận và bấm “Mở hội thoại & Chốt” để chat với khách."

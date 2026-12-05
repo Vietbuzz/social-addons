@@ -119,6 +119,16 @@ Khi Meta App chưa được duyệt/phát hành, Meta không gửi webhook thậ
 
 Lần đầu lấy 24 giờ trở lại; các lần sau lấy từ lần kéo trước (`Last Graph API poll` trên tài khoản). Dữ liệu đi qua cùng xử lý với webhook nên bật webhook sau này không bị trùng; khi webhook đã chạy ổn có thể tắt cron này. Giới hạn: bình luận chậm tối đa ~1 phút; bài cũ hơn 15 bài gần nhất không được theo dõi.
 
+## 3e. Tab Hội thoại trên màn hình điều hành
+
+Cột trái có 2 tab: **Bình luận** (dùng khi live) và **Hội thoại (n)** — n là số hội thoại chưa đọc.
+
+- Hội thoại = một khách (bình luận + Messenger/Direct chung một luồng), xếp theo tin mới nhất, 7 ngày gần đây, tối đa 100.
+- Bộ lọc: **Tất cả / Chưa đọc / Chưa có đơn / Sắp hết 24h** (cửa sổ nhắn còn ≤ 6 giờ).
+- "Chưa đọc" tính chung cho cả nhóm: một nhân viên mở hội thoại là đã đọc với mọi người (realtime).
+- Bình luận của khách vừa nhắn lại hiện biểu tượng 💬 đỏ ở tab Bình luận.
+- Khách chỉ nhắn tin (chưa bình luận) vẫn mở được, tạo đơn và gửi QR cọc; đơn này không gắn phiên live/bài viết nhưng vẫn lọc được bằng "Livestream" trong Bán hàng.
+
 ## 4. Chạy local: cần tunnel để nhận webhook
 
 Meta và SePay không gọi được vào `localhost`. Có hai cách:
