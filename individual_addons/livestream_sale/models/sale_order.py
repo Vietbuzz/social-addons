@@ -38,10 +38,10 @@ class SaleOrder(models.Model):
         "(livestream_payment_ref) WHERE livestream_payment_ref IS NOT NULL",
     )
 
-    @api.depends("livestream_session_id")
+    @api.depends("livestream_session_id", "livestream_channel_id")
     def _compute_is_livestream(self):
         for order in self:
-            order.is_livestream = bool(order.livestream_session_id)
+            order.is_livestream = bool(order.livestream_session_id or order.livestream_channel_id)
 
     @api.depends("prepayment_percent", "amount_total", "amount_paid")
     def _compute_livestream_deposit_due(self):
@@ -83,7 +83,8 @@ class SaleOrder(models.Model):
     # ------------------------------------------------------------------
     def _livestream_bank_account(self):
         self.ensure_one()
-        provider = self.livestream_session_id.account_id.sudo().payment_provider_id
+        account = self.livestream_session_id.account_id or self.livestream_channel_id.livestream_customer_id.account_id
+        provider = account.sudo().payment_provider_id
         bank = provider.journal_id.bank_account_id
         if not bank:
             raise UserError(self.env._(

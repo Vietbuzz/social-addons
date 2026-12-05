@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from odoo import api, fields, models
+from odoo.exceptions import UserError
 
 WINDOW = timedelta(hours=24)
 
@@ -93,6 +94,50 @@ class LivestreamCustomer(models.Model):
             "livestream_window_expires_at": now + WINDOW,
             "livestream_last_message_at": now,
             "livestream_last_inbound_at": now,
+            "livestream_last_inbound_message_id": message.id,
         })
         channel._livestream_notify_conversation()
         return message
+
+    def action_open_conversation(self):
+        """Console "Conversations" tab: open (or create) this customer's channel and mark it seen."""
+        self.ensure_one()
+        channel = self._get_or_create_channel()
+        channel._livestream_mark_seen()
+        return {"channel_id": channel.id, "conversation": channel.sudo()._livestream_conversation_format()}
+
+    def action_create_order(self, lines, phone, name, street, deposit_amount, comment_id=False):
+        """Create the quotation for this customer, from a comment or from a message-only conversation."""
+        self.ensure_one()
+        if not lines:
+            raise UserError(self.env._("Add at least one product."))
+        if (deposit_amount or 0) <= 0 and not self.env.user.has_group("livestream_sale.group_livestream_manager"):
+            raise UserError(self.env._("A deposit is required; only a manager can create an order without deposit."))
+        comment = self.env["livestream.comment"].browse(comment_id)
+        channel = (comment.channel_id or self.channel_id) or self._get_or_create_channel()
+        partner = self.env["res.partner"]._livestream_find_or_create(name or self.name, phone, street)
+        if self.partner_id != partner:
+            old_partner = self.partner_id
+            self.partner_id = partner
+            if self.channel_id:
+                self.channel_id.sudo()._add_members(partners=partner, post_joined_message=False)
+                if old_partner and old_partner != partner:
+                    self.channel_id.sudo().channel_member_ids.filtered(lambda m: m.partner_id == old_partner).unlink()
+        order = self.env["sale.order"].create({
+            "partner_id": partner.id,
+            "livestream_session_id": comment.session_id.id,
+            "livestream_channel_id": channel.id,
+            "livestream_payment_ref": self.env["ir.sequence"].sudo().next_by_code("livestream.payment.ref"),
+            "require_signature": False,
+            "company_id": (comment.company_id or self.company_id).id,
+            "order_line": [
+                fields.Command.create({
+                    "product_id": line["product_id"],
+                    "product_uom_qty": line.get("quantity", 1),
+                    "price_unit": line["price_unit"],
+                }) for line in lines
+            ],
+        })
+        # prepayment_amount inverts into prepayment_percent: set it once lines exist
+        order.with_context(livestream_set_deposit=True).prepayment_amount = deposit_amount or 0.0
+        return order.id

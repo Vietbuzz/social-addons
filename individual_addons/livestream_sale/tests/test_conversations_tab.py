@@ -1,7 +1,9 @@
+from datetime import timedelta
 from unittest.mock import patch
 
 from odoo import fields
-from odoo.tests import tagged
+from odoo.exceptions import UserError
+from odoo.tests import new_test_user, tagged
 
 from .common import LivestreamCommon
 
@@ -99,3 +101,119 @@ class TestConversationState(LivestreamCommon):
         self.assertTrue(ch._livestream_conversation_format()["has_order"])
         self.env["sale.order"].browse(order_id)._action_cancel()
         self.assertFalse(ch._livestream_conversation_format()["has_order"])
+
+
+@tagged("post_install", "-at_install", "livestream")
+class TestConversationsConsole(LivestreamCommon):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.Console = cls.env["livestream.console"]
+        cls.comment = cls.env["livestream.comment"]._ingest(
+            cls.session, "c1", "u1", "Nguyen Van A", "69 x2", fields.Datetime.now(),
+        )
+        cls.commenter = cls.comment.customer_id
+        cls.commenter.psid = "psid-a"
+        # a customer who only wrote to the Page (never commented)
+        cls.dm = cls.env["livestream.customer"].create({
+            "account_id": cls.ls_account.id, "external_user_id": "psid:psid-b", "psid": "psid-b", "name": "Tran Thi B",
+        })
+        cls.other_account = cls.env["livestream.account"].create({
+            "name": "Other shop", "platform": "simulator", "external_id": "page-2",
+            "payment_provider_id": cls.provider.id,
+        })
+        cls.other = cls.env["livestream.customer"].create({
+            "account_id": cls.other_account.id, "external_user_id": "psid:psid-c", "psid": "psid-c", "name": "Le Van C",
+        })
+        cls.assistant = new_test_user(
+            cls.env, login="ls_conv_assistant", groups="livestream_sale.group_livestream_user",
+            company_id=cls.company_data["company"].id,
+        )
+
+    def _ids(self, data):
+        return [c["customer_id"] for c in data["conversations"]]
+
+    def test_load_returns_conversations_sorted_and_limited(self):
+        now = fields.Datetime.now()
+        self.commenter._receive_message("alo", "m.a")
+        self.dm._receive_message("shop ơi", "m.b")
+        self.other._receive_message("hello", "m.c")
+        self.commenter.channel_id.livestream_last_message_at = now - timedelta(hours=1)
+        self.other.channel_id.livestream_last_message_at = now - timedelta(days=8)  # too old
+        self.assertEqual(self._ids(self.Console.load("all")), [self.dm.id, self.commenter.id])
+
+    def test_load_conversations_scoped_to_session_account(self):
+        self.commenter._receive_message("alo", "m.a")
+        self.other._receive_message("hello", "m.c")
+        self.assertEqual(self._ids(self.Console.load(self.session.id)), [self.commenter.id])
+        self.assertEqual(
+            sorted(self._ids(self.Console.load("all"))), sorted([self.commenter.id, self.other.id]),
+        )
+
+    def test_conversation_panel_with_comment_prefills_tag(self):
+        panel = self.Console.conversation_panel(self.commenter.id)
+        self.assertEqual(panel["comment"]["id"], self.comment.id)
+        self.assertEqual(panel["lines"][0]["quantity"], 2)
+        self.assertEqual((panel["customer_id"], panel["company_id"]), (self.commenter.id, self.ls_account.company_id.id))
+
+    def test_conversation_panel_dm_only(self):
+        self.dm._receive_message("shop ơi", "m.b")
+        panel = self.Console.conversation_panel(self.dm.id)
+        self.assertIsNone(panel["comment"])
+        self.assertEqual((panel["tags"], panel["lines"], panel["order"]), ([], [], None))
+        self.assertEqual(panel["channel"]["id"], self.dm.channel_id.id)
+        self.assertEqual(panel["channel"]["window_state"], "open")
+        self.assertEqual(panel["customer"]["name"], "Tran Thi B")
+        self.assertEqual(panel["company_id"], self.ls_account.company_id.id)
+
+    def test_dm_only_customer_order_has_qr(self):
+        self.dm._receive_message("shop ơi", "m.b")
+        order = self.env["sale.order"].browse(self.dm.action_create_order(
+            [{"product_id": self.product_shirt.id, "quantity": 1, "price_unit": 150000}],
+            "0987654321", "Tran Thi B", "HCM", 50000,
+        ))
+        self.assertFalse(order.livestream_session_id)
+        self.assertEqual(order.livestream_channel_id, self.dm.channel_id)
+        self.assertTrue(order.is_livestream)
+        self.assertEqual(order.company_id, self.ls_account.company_id)
+        panel = self.Console.conversation_panel(self.dm.id)
+        self.assertEqual(panel["order"]["id"], order.id)
+        self.assertTrue(panel["order"]["qr_url"].startswith("data:image/png;base64,"))
+
+    def test_comment_order_unchanged(self):
+        order = self.env["sale.order"].browse(self.comment.action_create_order(
+            [{"product_id": self.product_shirt.id, "quantity": 2, "price_unit": 150000}],
+            "0912345678", "Nguyen Van A", "HN", 100000,
+        ))
+        self.assertEqual(order.livestream_session_id, self.session)
+        self.assertEqual((self.comment.state, self.comment.sale_order_id), ("ordered", order))
+        with self.assertRaises(UserError):
+            self.comment.action_create_order(
+                [{"product_id": self.product_shirt.id, "quantity": 1, "price_unit": 150000}],
+                "0912345678", "Nguyen Van A", "HN", 100000,
+            )
+
+    def test_open_conversation_marks_seen(self):
+        self.dm._receive_message("shop ơi", "m.b")
+        res = self.dm.action_open_conversation()
+        self.assertEqual(res["channel_id"], self.dm.channel_id.id)
+        self.assertFalse(res["conversation"]["unread"])
+        self.assertIn(self.env.user.partner_id, self.dm.channel_id.channel_member_ids.partner_id)
+
+    def test_mark_seen(self):
+        self.dm._receive_message("shop ơi", "m.b")
+        self.assertTrue(self.Console.mark_seen(self.dm.channel_id.id))
+        self.assertFalse(self.dm.channel_id.livestream_unread)
+
+    def test_operator_user_can_use_conversations(self):
+        self.dm._receive_message("shop ơi", "m.b")
+        Console = self.Console.with_user(self.assistant)
+        self.assertIn(self.dm.id, self._ids(Console.load("all")))
+        self.assertTrue(Console.mark_seen(self.dm.channel_id.id))
+        self.dm.with_user(self.assistant).action_open_conversation()
+        self.assertTrue(Console.conversation_panel(self.dm.id)["channel"])
+        order_id = self.dm.with_user(self.assistant).action_create_order(
+            [{"product_id": self.product_shirt.id, "quantity": 1, "price_unit": 150000}],
+            "0987654321", "Tran Thi B", "HCM", 50000,
+        )
+        self.assertEqual(Console.conversation_panel(self.dm.id)["order"]["id"], order_id)

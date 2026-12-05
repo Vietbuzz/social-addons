@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
@@ -12,6 +14,8 @@ class LivestreamConsole(models.AbstractModel):
     BANK_PAGE = 50
 
     MAX_OPEN_SESSIONS = 50
+    CONVERSATION_PAGE = 100
+    CONVERSATION_DAYS = 7
 
     @api.model
     def _session_info(self, session):
@@ -40,6 +44,7 @@ class LivestreamConsole(models.AbstractModel):
             "sessions": [self._session_info(s) for s in open_sessions | recent],
             "session": False,
             "comments": [],
+            "conversations": [],
             "bank_transactions": [],
             "can_simulate": self._can_simulate(),
             "default_deposit": self.env["ir.config_parameter"].sudo().get_int("livestream_sale.default_deposit_amount"),
@@ -73,6 +78,8 @@ class LivestreamConsole(models.AbstractModel):
             }
             if sessions not in open_sessions | recent:
                 result["sessions"].append(self._session_info(sessions))
+        accounts = self.env["livestream.account"].search([]) if result["session"]["id"] == "all" else sessions.account_id
+        result["conversations"] = self._conversations(accounts)
         comments = self.env["livestream.comment"].search(
             [("session_id", "in", sessions.ids)], order="id desc", limit=self.COMMENT_PAGE,
         )
@@ -84,6 +91,63 @@ class LivestreamConsole(models.AbstractModel):
             )
             result["bank_transactions"] = [t._console_format() for t in txs]
         return result
+
+    @api.model
+    def _conversations(self, accounts):
+        """Conversations tab: customers' channels by latest message (accounts the user can read)."""
+        channels = self.env["discuss.channel"].sudo().search([
+            ("channel_type", "=", "livestream"),
+            ("livestream_customer_id.account_id", "in", accounts.ids),
+            ("livestream_last_message_at", ">=", fields.Datetime.now() - timedelta(days=self.CONVERSATION_DAYS)),
+        ], order="livestream_last_message_at desc, id desc", limit=self.CONVERSATION_PAGE)
+        return [c._livestream_conversation_format() for c in channels]
+
+    @api.model
+    def conversation_panel(self, customer_id):
+        """Order panel for a conversation: the customer's latest comment if any, else the customer alone."""
+        customer = self.env["livestream.customer"].browse(customer_id).exists()
+        if not customer:
+            raise UserError(self.env._("Customer not found."))
+        comment = self.env["livestream.comment"].search([("customer_id", "=", customer.id)], order="id desc", limit=1)
+        if comment:
+            return self.order_panel(comment.id)
+        partner = customer.partner_id
+        channel = customer.sudo().channel_id
+        order = self.env["sale.order"].search(
+            [("livestream_channel_id", "=", channel.id), ("state", "!=", "cancel")], order="id desc", limit=1,
+        ) if channel else self.env["sale.order"]
+        return {
+            "comment": None,
+            "customer_id": customer.id,
+            "company_id": customer.company_id.id,
+            "tags": [],
+            "permalink_url": False,
+            "channel": self._channel_info(channel),
+            "customer": {
+                "name": partner.name or customer.name,
+                "phone": partner.phone or "",
+                "street": partner.street or "",
+                "partner_id": partner.id or False,
+            },
+            "lines": [],
+            "order": self._order_format(order) if order else None,
+        }
+
+    @api.model
+    def mark_seen(self, channel_id):
+        channel = self.env["discuss.channel"].sudo().browse(channel_id).exists()
+        customer = channel.livestream_customer_id
+        if not customer or not customer.with_env(self.env).has_access("read"):
+            raise UserError(self.env._("Conversation not found."))
+        return channel._livestream_mark_seen()
+
+    @api.model
+    def _channel_info(self, channel):
+        return {
+            "id": channel.id,
+            "window_state": channel.livestream_window_state,
+            "window_expires_at": fields.Datetime.to_string(channel.livestream_window_expires_at),
+        } if channel else None
 
     @api.model
     def _tags(self, session):
@@ -142,13 +206,11 @@ class LivestreamConsole(models.AbstractModel):
         channel = comment.channel_id or customer.channel_id
         return {
             "comment": comment._console_format(),
+            "customer_id": customer.id,
+            "company_id": comment.company_id.id,
             "tags": self._tags(comment.session_id),
             "permalink_url": comment.session_id.permalink_url or False,
-            "channel": {
-                "id": channel.id,
-                "window_state": channel.livestream_window_state,
-                "window_expires_at": fields.Datetime.to_string(channel.livestream_window_expires_at),
-            } if channel else None,
+            "channel": self._channel_info(channel),
             "customer": {
                 "name": partner.name or customer.name,
                 "phone": partner.phone or "",

@@ -16,7 +16,7 @@ class TestConsole(LivestreamCommon):
 
     def test_console_load_shapes(self):
         data = self.Console.load(self.session.id)
-        self.assertEqual(set(data), {"sessions", "session", "comments", "bank_transactions", "can_simulate", "default_deposit", "token_alerts"})
+        self.assertEqual(set(data), {"sessions", "session", "comments", "conversations", "bank_transactions", "can_simulate", "default_deposit", "token_alerts"})
         self.assertEqual(data["session"]["id"], self.session.id)
         self.assertEqual(data["session"]["account_id"], self.ls_account.id)
         self.assertEqual(data["session"]["tags"][0]["code"], "69")

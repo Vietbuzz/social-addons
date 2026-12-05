@@ -29,6 +29,9 @@ class DiscussChannel(models.Model):
     # conversation list of the console ("Conversations" tab)
     livestream_last_message_at = fields.Datetime("Last Message", index="btree_not_null", copy=False)
     livestream_last_inbound_at = fields.Datetime("Last Customer Message", copy=False)
+    # unread is tracked by message id: Datetime fields only keep whole seconds
+    livestream_last_inbound_message_id = fields.Integer(copy=False)
+    livestream_seen_message_id = fields.Integer(copy=False)
     livestream_seen_at = fields.Datetime("Seen by Team", copy=False)
     livestream_unread = fields.Boolean(compute="_compute_livestream_unread")
 
@@ -43,11 +46,10 @@ class DiscussChannel(models.Model):
             else:
                 channel.livestream_window_state = "closed"
 
-    @api.depends("livestream_last_inbound_at", "livestream_seen_at")
+    @api.depends("livestream_last_inbound_message_id", "livestream_seen_message_id")
     def _compute_livestream_unread(self):
         for channel in self:
-            inbound, seen = channel.livestream_last_inbound_at, channel.livestream_seen_at
-            channel.livestream_unread = bool(inbound and (not seen or inbound > seen))
+            channel.livestream_unread = channel.livestream_last_inbound_message_id > channel.livestream_seen_message_id
 
     PREVIEW_LENGTH = 80
 
@@ -96,7 +98,11 @@ class DiscussChannel(models.Model):
             )
 
     def _livestream_mark_seen(self):
-        self.sudo().livestream_seen_at = fields.Datetime.now()
+        for channel in self.sudo():
+            channel.write({
+                "livestream_seen_at": fields.Datetime.now(),
+                "livestream_seen_message_id": channel.livestream_last_inbound_message_id,
+            })
         self._livestream_notify_conversation()
         return True
 
