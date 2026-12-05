@@ -77,6 +77,7 @@ class LivestreamComment(models.Model):
             "platform": self.session_id.platform,
             "customer_id": self.customer_id.id,
             "customer_name": self.customer_id.name,
+            "customer_unread": self.customer_id.sudo().channel_id.livestream_unread,
             "avatar_url": self.customer_id.avatar_url or False,
             "message": self.message or "",
             "tag_code": self.tag_code or False,

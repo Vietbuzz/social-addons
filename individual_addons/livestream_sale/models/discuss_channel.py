@@ -26,6 +26,11 @@ class DiscussChannel(models.Model):
         [("waiting", "Waiting for customer"), ("open", "Open"), ("closed", "Closed")],
         compute="_compute_livestream_window_state",
     )
+    # conversation list of the console ("Conversations" tab)
+    livestream_last_message_at = fields.Datetime("Last Message", index="btree_not_null", copy=False)
+    livestream_last_inbound_at = fields.Datetime("Last Customer Message", copy=False)
+    livestream_seen_at = fields.Datetime("Seen by Team", copy=False)
+    livestream_unread = fields.Boolean(compute="_compute_livestream_unread")
 
     @api.depends("livestream_window_expires_at", "livestream_customer_id.psid")
     def _compute_livestream_window_state(self):
@@ -37,6 +42,63 @@ class DiscussChannel(models.Model):
                 channel.livestream_window_state = "waiting"
             else:
                 channel.livestream_window_state = "closed"
+
+    @api.depends("livestream_last_inbound_at", "livestream_seen_at")
+    def _compute_livestream_unread(self):
+        for channel in self:
+            inbound, seen = channel.livestream_last_inbound_at, channel.livestream_seen_at
+            channel.livestream_unread = bool(inbound and (not seen or inbound > seen))
+
+    PREVIEW_LENGTH = 80
+
+    def _livestream_preview(self):
+        self.ensure_one()
+        message = self.env["mail.message"].sudo().search([
+            ("model", "=", "discuss.channel"), ("res_id", "=", self.id),
+            ("message_type", "=", "comment"), ("subtype_id", "=", self.env.ref("mail.mt_comment").id),
+        ], order="id desc", limit=1)
+        if not message:
+            return ""
+        text = " ".join(html2plaintext(message.body or "").split())
+        if message.author_id != self.livestream_customer_id.partner_id:
+            text = self.env._("You: %s", text)
+        return text[:self.PREVIEW_LENGTH]
+
+    def _livestream_conversation_format(self):
+        self.ensure_one()
+        customer = self.livestream_customer_id.sudo()
+        latest_comment = self.env["livestream.comment"].sudo().search(
+            [("customer_id", "=", customer.id)], order="id desc", limit=1,
+        )
+        return {
+            "channel_id": self.id,
+            "customer_id": customer.id,
+            "customer_name": customer.name,
+            "avatar_url": customer.avatar_url or False,
+            "platform": customer.account_id.platform,
+            "account_id": customer.account_id.id,
+            "company_id": customer.company_id.id,
+            "last_message_at": fields.Datetime.to_string(self.livestream_last_message_at),
+            "preview": self._livestream_preview(),
+            "unread": self.livestream_unread,
+            "window_state": self.livestream_window_state,
+            "window_expires_at": fields.Datetime.to_string(self.livestream_window_expires_at),
+            "has_order": bool(self.env["sale.order"].sudo().search_count(
+                [("livestream_channel_id", "=", self.id), ("state", "!=", "cancel")], limit=1,
+            )),
+            "latest_comment_id": latest_comment.id,
+        }
+
+    def _livestream_notify_conversation(self):
+        for channel in self:
+            channel.livestream_customer_id.sudo().account_id._notify_console(
+                "livestream/conversation", [channel._livestream_conversation_format()],
+            )
+
+    def _livestream_mark_seen(self):
+        self.sudo().livestream_seen_at = fields.Datetime.now()
+        self._livestream_notify_conversation()
+        return True
 
     def _store_channel_fields(self, res: Store.FieldList):
         super()._store_channel_fields(res)
@@ -59,6 +121,8 @@ class DiscussChannel(models.Model):
             and message.author_id != self.livestream_customer_id.partner_id
         ):
             self._livestream_deliver(message)
+            self.sudo().livestream_last_message_at = fields.Datetime.now()
+            self._livestream_notify_conversation()
         return res
 
     def _livestream_deliver(self, message):

@@ -88,5 +88,11 @@ class LivestreamCustomer(models.Model):
             attachments=attachment_vals,
         )
         message.livestream_external_id = external_message_id
-        channel.livestream_window_expires_at = fields.Datetime.now() + WINDOW
+        now = fields.Datetime.now()
+        channel.write({
+            "livestream_window_expires_at": now + WINDOW,
+            "livestream_last_message_at": now,
+            "livestream_last_inbound_at": now,
+        })
+        channel._livestream_notify_conversation()
         return message
